@@ -127,7 +127,9 @@ class RemoteDocumentConverter:
         """Check if remote service is available."""
         try:
             health = self.client.health()
-            return health.status == "healthy"
+            # docling-serve's HealthCheckResponse reports "ok"; accept
+            # "healthy" too for servers or proxies that use that wording.
+            return health.status in ("ok", "healthy")
         except Exception as e:
             logger.warning(f"Remote service health check failed: {e}")
             return False
