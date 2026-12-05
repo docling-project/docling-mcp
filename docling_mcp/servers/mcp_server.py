@@ -53,7 +53,7 @@ def main(
                 "Moves the cold-start cost (PyTorch import, OCR engine init, "
                 "layout detector, table-structure pipeline) from the first "
                 "conversion request to server boot time. "
-                "Adds 30–120 s to startup but keeps every subsequent request "
+                "Adds 30-120 s to startup but keeps every subsequent request "
                 "inside the MCP client's per-request timeout."
             ),
         ),

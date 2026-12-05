@@ -132,7 +132,9 @@ class TestConverterWarmUp:
         mock_dc = MagicMock()
         converter._converter = None
 
-        with patch.object(converter, "_get_converter", return_value=mock_dc) as mock_init:
+        with patch.object(
+            converter, "_get_converter", return_value=mock_dc
+        ) as mock_init:
             converter.warm_up()
             mock_init.assert_called_once()
 
@@ -144,7 +146,9 @@ class TestConverterWarmUp:
         converter = LocalDocumentConverter()
         mock_dc = MagicMock()
 
-        with patch.object(converter, "_get_converter", return_value=mock_dc) as mock_init:
+        with patch.object(
+            converter, "_get_converter", return_value=mock_dc
+        ) as mock_init:
             converter.warm_up()
             converter.warm_up()
             assert mock_init.call_count == 2
