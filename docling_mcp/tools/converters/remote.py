@@ -49,6 +49,13 @@ class RemoteDocumentConverter:
         )
         logger.info(f"Initialized remote converter with URL: {settings.service_url}")
 
+    def warm_up(self) -> None:
+        """No-op for the remote converter.
+
+        The Docling Serve backend manages its own model loading; there is nothing
+        to pre-initialise on the client side.
+        """
+
     def convert_document(self, source: str) -> ConversionOutput:
         """Convert document using remote API.
 
