@@ -1,7 +1,7 @@
 """Unit tests for converter factory and mode selection."""
 
 from typing import Any
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
@@ -118,3 +118,52 @@ class TestConverterFactory:
 
         with pytest.raises(ValueError, match="Unknown conversion mode"):
             get_converter()
+
+
+class TestConverterWarmUp:
+    """Tests for the warm_up() method on each converter type."""
+
+    @patch("docling_mcp.tools.converters.local.LOCAL_CONVERSION_AVAILABLE", True)
+    def test_local_converter_warm_up_triggers_initialisation(self) -> None:
+        """warm_up() on a LocalDocumentConverter should call _get_converter()."""
+        from docling_mcp.tools.converters.local import LocalDocumentConverter
+
+        converter = LocalDocumentConverter()
+        mock_dc = MagicMock()
+        converter._converter = None
+
+        with patch.object(
+            converter, "_get_converter", return_value=mock_dc
+        ) as mock_init:
+            converter.warm_up()
+            mock_init.assert_called_once()
+
+    @patch("docling_mcp.tools.converters.local.LOCAL_CONVERSION_AVAILABLE", True)
+    def test_local_converter_warm_up_is_idempotent(self) -> None:
+        """Calling warm_up() twice should not raise and _get_converter is called each time."""
+        from docling_mcp.tools.converters.local import LocalDocumentConverter
+
+        converter = LocalDocumentConverter()
+        mock_dc = MagicMock()
+
+        with patch.object(
+            converter, "_get_converter", return_value=mock_dc
+        ) as mock_init:
+            converter.warm_up()
+            converter.warm_up()
+            assert mock_init.call_count == 2
+
+    @patch("docling_mcp.tools.converters.remote.DoclingServiceClient")
+    @patch("docling_mcp.tools.converters.remote.settings")
+    def test_remote_converter_warm_up_is_noop(
+        self, mock_settings: Any, mock_client: Any
+    ) -> None:
+        """warm_up() on a RemoteDocumentConverter should not raise."""
+        from docling_mcp.tools.converters.remote import RemoteDocumentConverter
+
+        mock_settings.service_url = "https://test.example.com"
+        mock_settings.service_api_key = None
+        mock_client.return_value = Mock()
+
+        converter = RemoteDocumentConverter()
+        converter.warm_up()  # must not raise
