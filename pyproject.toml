@@ -72,8 +72,9 @@ llama-stack = [
 smolagents = [
     "smolagents[mcp,litellm]>=1.0.0",
     "torch>=2.0.0",
-    # temporary solution until huggingface/transformers#46159 is resolved
-    'transformers (>=4.42.0,<5.9.0,!=5.0.*,!=5.1.*,!=5.2.*,!=5.3.*) ; sys_platform == "darwin"',
+    # transformers 5.9.0-5.15.x crash on MPS (huggingface/transformers#46159),
+    # fixed in 5.16.0: exclude that window on macOS instead of capping below it.
+    'transformers (>=4.42.0,<6.0.0,!=5.0.*,!=5.1.*,!=5.2.*,!=5.3.*,!=5.9.*,!=5.10.*,!=5.11.*,!=5.12.*,!=5.13.*,!=5.14.*,!=5.15.*) ; sys_platform == "darwin"',
     'transformers (>=4.42.0,<6.0.0,!=5.0.*,!=5.1.*,!=5.2.*,!=5.3.*) ; sys_platform != "darwin"',
     "accelerate>=0.20.0",
     "ollama>=0.1.0",
