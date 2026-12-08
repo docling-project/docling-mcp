@@ -44,6 +44,20 @@ def main(
             help=f"Tools to be loaded in the server. The default list is {', '.join(_DEFAULT_TOOLS)}"
         ),
     ] = None,
+    preload_models: Annotated[
+        bool,
+        typer.Option(
+            "--preload-models",
+            help=(
+                "Eagerly initialise the Docling converter at server startup. "
+                "Moves the cold-start cost (PyTorch import, OCR engine init, "
+                "layout detector, table-structure pipeline) from the first "
+                "conversion request to server boot time. "
+                "Adds 30-120 s to startup but keeps every subsequent request "
+                "inside the MCP client's per-request timeout."
+            ),
+        ),
+    ] = False,
 ) -> None:
     """Initialize and run the Docling MCP server."""
     # Create a default project logger
@@ -81,6 +95,16 @@ def main(
     import docling_mcp.prompts.conversion
     import docling_mcp.prompts.generation
     import docling_mcp.prompts.manipulation
+
+    if preload_models and ToolGroups.CONVERSION in tools:
+        logger.info(
+            "--preload-models: warming up DocumentConverter "
+            "(this may take 30-120 s on first run) ..."
+        )
+        from docling_mcp.tools.converters.factory import get_converter
+
+        get_converter().warm_up()
+        logger.info("--preload-models: DocumentConverter ready")
 
     logger.info("starting up Docling MCP-server ...")
     if transport == TransportType.STDIO:

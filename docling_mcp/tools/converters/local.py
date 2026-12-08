@@ -84,6 +84,16 @@ class LocalDocumentConverter:
         self._converter = DocumentConverter(format_options=format_options)
         return self._converter
 
+    def warm_up(self) -> None:
+        """Eagerly initialize the DocumentConverter to pay the cold-start cost now.
+
+        Calling this before the first user-facing request moves model loading
+        (PyTorch import, OCR engine init, layout detector, table-structure
+        pipeline) to server startup time.  Subsequent calls are a no-op because
+        the converter instance is already initialised.
+        """
+        self._get_converter()
+
     def convert_document(self, source: str) -> ConversionOutput:
         """Convert document using local converter.
 
