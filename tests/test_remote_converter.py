@@ -82,7 +82,7 @@ class TestRemoteDocumentConverter:
 
         cache_key = "test_key"
         isolated_caches = _LRUCaches(max_size=10)
-        isolated_caches.put(cache_key, Mock(), [])
+        isolated_caches.put(cache_key, Mock(pages={1: Mock(), 2: Mock()}), [])
 
         with (
             patch(
@@ -97,6 +97,7 @@ class TestRemoteDocumentConverter:
         assert isinstance(result, ConversionOutput)
         assert result.from_cache is True
         assert result.document_key == cache_key
+        assert result.page_count == 2
 
     @patch("docling_mcp.tools.converters.remote.DoclingServiceClient")
     def test_convert_document_success(self, mock_client_class: Any) -> None:
@@ -108,7 +109,7 @@ class TestRemoteDocumentConverter:
         isolated_caches = _LRUCaches(max_size=10)
         mock_client = Mock()
         mock_client_class.return_value = mock_client
-        mock_document = Mock()
+        mock_document = Mock(pages={1: Mock(), 2: Mock(), 3: Mock()})
         mock_document.add_text = Mock(return_value=Mock())
         mock_result = Mock()
         mock_result.document = mock_document
@@ -132,6 +133,7 @@ class TestRemoteDocumentConverter:
         assert isinstance(result, ConversionOutput)
         assert result.from_cache is False
         assert result.document_key == cache_key
+        assert result.page_count == 3
         mock_client.convert.assert_called_once()
 
     @patch("docling_mcp.tools.converters.remote.DoclingServiceClient")
@@ -152,7 +154,7 @@ class TestRemoteDocumentConverter:
 
         mock_client = Mock()
         mock_client_class.return_value = mock_client
-        mock_document = Mock()
+        mock_document = Mock(pages={1: Mock(), 2: Mock(), 3: Mock()})
         mock_document.add_text = Mock(return_value=Mock())
         mock_result = Mock()
         mock_result.document = mock_document
@@ -193,7 +195,7 @@ class TestRemoteDocumentConverter:
 
         mock_client = Mock()
         mock_client_class.return_value = mock_client
-        mock_document = Mock()
+        mock_document = Mock(pages={1: Mock(), 2: Mock(), 3: Mock()})
         mock_document.add_text = Mock(return_value=Mock())
         mock_result = Mock()
         mock_result.document = mock_document

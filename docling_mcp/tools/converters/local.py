@@ -96,7 +96,9 @@ class LocalDocumentConverter:
 
         if cache_key in local_document_cache:
             logger.info(f"Document found in cache: {cache_key}")
-            return ConversionOutput(True, cache_key)
+            return ConversionOutput(
+                True, cache_key, len(local_document_cache[cache_key].pages)
+            )
 
         logger.info(f"Converting document locally: {source}")
         with fetched_source(source) as local_source:
@@ -129,7 +131,7 @@ class LocalDocumentConverter:
         put_document(cache_key, result.document, [item])
 
         logger.info(f"Successfully converted document: {cache_key}")
-        return ConversionOutput(False, cache_key)
+        return ConversionOutput(False, cache_key, len(result.document.pages))
 
     def convert_directory(self, source: str) -> list[ConversionOutput]:
         """Convert all files in a directory using local converter."""

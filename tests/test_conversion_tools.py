@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 from mcp.types import TextContent
 
+from docling_core.types.doc.document import DoclingDocument
+
 from tests.conftest import MCPClient
 
 
@@ -45,3 +47,8 @@ async def test_convert_directory_files_into_docling_document(
         assert "from_cache" in item
         assert not item.get("from_cache")
         assert item.get("document_key", None)
+        assert isinstance(item.get("page_count"), int)
+
+    # each output reports the page count of its source document
+    expected = sorted(len(DoclingDocument.load_from_json(f).pages) for f in test_files)
+    assert sorted(i["page_count"] for i in res.structured_content["result"]) == expected
