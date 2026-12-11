@@ -43,7 +43,7 @@ class TestLocalDocumentConverter:
 
         cache_key = "test_key"
         isolated_caches = _LRUCaches(max_size=10)
-        isolated_caches.put(cache_key, Mock(), [])
+        isolated_caches.put(cache_key, Mock(pages={1: Mock(), 2: Mock()}), [])
 
         with (
             patch(
@@ -58,6 +58,7 @@ class TestLocalDocumentConverter:
         assert isinstance(result, ConversionOutput)
         assert result.from_cache is True
         assert result.document_key == cache_key
+        assert result.page_count == 2
 
     @patch("docling_mcp.tools.converters.local.LOCAL_CONVERSION_AVAILABLE", True)
     @patch("docling_mcp.tools.converters.local.DocumentConverter")
@@ -70,7 +71,7 @@ class TestLocalDocumentConverter:
         mock_converter = Mock()
         mock_converter_class.return_value = mock_converter
 
-        mock_document = Mock()
+        mock_document = Mock(pages={1: Mock(), 2: Mock(), 3: Mock()})
         mock_document.add_text = Mock(return_value=Mock())
         mock_result = Mock()
         mock_result.document = mock_document
@@ -92,6 +93,7 @@ class TestLocalDocumentConverter:
         assert isinstance(result, ConversionOutput)
         assert result.from_cache is False
         assert result.document_key == cache_key
+        assert result.page_count == 3
 
     @pytest.mark.parametrize(
         ("ocr_engine", "ocr_lang", "expected_options", "expected_lang"),

@@ -18,6 +18,16 @@ class ConversionOutput:
         str,
         Field(description="The unique identifier of the document in the local cache."),
     ]
+    page_count: Annotated[
+        int,
+        Field(
+            description=(
+                "The number of pages in the Docling document. Pages are numbered "
+                "from 1 to page_count. It can be 0 for formats without a page layout, "
+                "such as DOCX or HTML."
+            )
+        ),
+    ]
 
 
 class DocumentConverterProtocol(Protocol):

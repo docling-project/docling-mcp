@@ -127,9 +127,11 @@ def convert_document_into_docling_document(
     This tool takes a document's URL or local file path, converts it using
     the configured converter (remote API or local), and stores the resulting
     Docling document in a local cache. It returns an output with a boolean
-    set to False along with the document's unique cache key. If the document
-    was already in the local cache, the conversion is skipped and the output
-    boolean is set to True.
+    set to False along with the document's unique cache key and its number of
+    pages. If the document was already in the local cache, the conversion is
+    skipped and the output boolean is set to True.
+
+    Use page_count to choose a valid page_no for tools that work on one page.
     """
     converter = get_converter()
     result = converter.convert_document(source)
