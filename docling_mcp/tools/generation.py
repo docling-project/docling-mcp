@@ -130,7 +130,8 @@ def export_docling_document_to_markdown(
         Field(description="The unique identifier of the document in the local cache."),
     ],
     max_size: Annotated[
-        int | None, Field(description="The maximum number of characters to return.")
+        int | None,
+        Field(ge=1, description="The maximum number of characters to return."),
     ] = None,
     page_no: Annotated[
         int | None,
@@ -151,6 +152,9 @@ def export_docling_document_to_markdown(
         raise ValueError(
             f"document-key: {document_key} is not found. Existing document-keys are: {doc_keys}"
         )
+
+    if max_size is not None and max_size < 1:
+        raise ValueError(f"max_size={max_size}: must be at least 1.")
 
     doc = local_document_cache[document_key]
     _check_page_no(doc, page_no)
@@ -244,10 +248,10 @@ def get_page_thumbnail(
         Field(description="The unique identifier of the document in the local cache."),
     ],
     page_no: Annotated[
-        int, Field(description="The number of the page starting at 1")
+        int, Field(ge=1, description="The number of the page starting at 1")
     ] = 1,
     size: Annotated[
-        int, Field(description="The width of the thumbnail in pixels")
+        int, Field(ge=1, description="The width of the thumbnail in pixels")
     ] = 300,
 ) -> MCPImage:
     """Generate a thumbnail image for the requested page of a document in the local cache."""
@@ -256,6 +260,9 @@ def get_page_thumbnail(
         raise ValueError(
             f"document-key: {document_key} is not found. Existing document-keys are: {doc_keys}"
         )
+
+    if size < 1:
+        raise ValueError(f"size={size}: must be at least 1.")
 
     doc = local_document_cache[document_key]
     _check_page_no(doc, page_no)

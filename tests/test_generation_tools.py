@@ -212,6 +212,22 @@ def test_export_markdown_truncates_after_page_selection(
     assert reply.markdown == "Gamma"
 
 
+@pytest.mark.parametrize("max_size", [0, -5])
+def test_export_markdown_rejects_non_positive_max_size(
+    paged_doc: DoclingDocument, max_size: int
+) -> None:
+    with pytest.raises(ValueError, match=f"max_size={max_size}: must be at least 1"):
+        export_docling_document_to_markdown(document_key=PAGED_KEY, max_size=max_size)
+
+
+@pytest.mark.parametrize("size", [0, -10])
+def test_get_page_thumbnail_rejects_non_positive_size(
+    paged_doc: DoclingDocument, size: int
+) -> None:
+    with pytest.raises(ValueError, match=f"size={size}: must be at least 1"):
+        get_page_thumbnail(document_key=PAGED_KEY, page_no=1, size=size)
+
+
 @pytest.mark.parametrize("tool_name", PAGE_TOOLS)
 def test_page_tools_reject_missing_page(
     page_check_doc: DoclingDocument, tmp_path: Path, tool_name: str
