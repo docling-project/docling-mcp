@@ -134,6 +134,9 @@ def search_for_text_in_document_anchors(
             f"document-key: {document_key} is not found. Existing document-keys are: {doc_keys}"
         )
 
+    if not text.strip():
+        raise ValueError("text must not be empty.")
+
     doc = local_document_cache[document_key]
     exact_matches = []
     matches = []

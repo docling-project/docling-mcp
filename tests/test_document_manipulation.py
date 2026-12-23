@@ -82,3 +82,8 @@ def test_search_for_text_in_document_anchors(monkeypatch: pytest.MonkeyPatch) ->
         search_for_text_in_document_anchors(
             document_key="banana_peel", text="load-carrying nut"
         )
+
+    # Empty search text must not match every anchor
+    for empty in ("", "   "):
+        with pytest.raises(ValueError, match="text must not be empty"):
+            search_for_text_in_document_anchors(document_key=doc_1_key, text=empty)
