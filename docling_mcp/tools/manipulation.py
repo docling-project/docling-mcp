@@ -10,6 +10,7 @@ from pydantic import Field
 from docling_core.types.doc.common.reference import RefItem
 from docling_core.types.doc.items.group import GroupItem
 from docling_core.types.doc.items.node import DocItem
+from docling_core.types.doc.items.table.table import TableItem
 from docling_core.types.doc.items.text import SectionHeaderItem, TextItem, TitleItem
 
 from docling_mcp.logger import setup_logger
@@ -124,6 +125,7 @@ def search_for_text_in_document_anchors(
 
     This tool takes a string of text to search for and returns a string of all
     document anchors that contain the exact text. The search is case-insensitive.
+    Tables are searched cell by cell, and a match returns the anchor of the table.
     If the exact text is not found, the tool will search for individual keywords
     within the text, splitting it on non-alphanumeric characters. If keywords
     are found, they are listed alongside their number of occurrences in parentheses.
@@ -141,16 +143,23 @@ def search_for_text_in_document_anchors(
 
     for item, _ in doc.iterate_items():
         if isinstance(item, TextItem):
+            item_texts = [item.text.lower()]
+        elif isinstance(item, TableItem):
+            item_texts = [cell.text.lower() for cell in item.data.table_cells]
+        else:
+            item_texts = []
+
+        if item_texts:
             ref = item.get_ref()
 
-            if text.lower() in item.text.lower():
+            if any(text.lower() in item_text for item_text in item_texts):
                 exact_matches.append(f"[anchor:{ref.cref}]")
 
             if not exact_matches:
                 keyword_occurrences: dict[str, int] = {}
                 total_matches = 0
 
-                strings = re.findall(r"\b\w+\b", item.text.lower())
+                strings = re.findall(r"\b\w+\b", "\n".join(item_texts))
 
                 for string in strings:
                     if string in keywords_set:
