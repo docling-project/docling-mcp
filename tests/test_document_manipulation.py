@@ -82,3 +82,27 @@ def test_search_for_text_in_document_anchors(monkeypatch: pytest.MonkeyPatch) ->
         search_for_text_in_document_anchors(
             document_key="banana_peel", text="load-carrying nut"
         )
+
+
+def test_search_for_text_in_table_cells(monkeypatch: pytest.MonkeyPatch) -> None:
+    import docling_mcp.tools.manipulation as manipulation_mod
+
+    isolated_caches = _LRUCaches(max_size=10)
+    monkeypatch.setattr(
+        manipulation_mod, "local_document_cache", isolated_caches.documents
+    )
+    doc = DoclingDocument.load_from_json(Path("./tests/data/2203.01017v2.json"))
+    isolated_caches.put("paper", doc, [])
+
+    # This value is only in a cell of table 3 of the paper
+    result = search_for_text_in_document_anchors(document_key="paper", text="87.7")
+    assert result.result == (
+        "Found exact text matches in the following anchors:\n[anchor:#/tables/4]"
+    )
+
+    # The words are in different cells, so only the keywords match
+    result = search_for_text_in_document_anchors(
+        document_key="paper", text="Traprange Tabula"
+    )
+    assert result.result.startswith("No exact text matches were found.")
+    assert "[anchor:#/tables/5] keyword matches (2 total)" in result.result
