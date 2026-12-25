@@ -86,6 +86,53 @@ def test_table_in_html_format_to_docling_document(doc_key: str) -> None:
     assert reply.document_key == doc_key
 
 
+@pytest.mark.parametrize(
+    ("cell", "expected"),
+    [
+        ("<b>Asha</b>", ("**Asha**",)),
+        ("<a href='https://example.com'>Asha</a>", ("[Asha](https://example.com/)",)),
+        ("Asha<br>Rao", ("Asha", "Rao")),
+        ("<ul><li>a</li><li>b</li></ul>", ("- a", "- b")),
+    ],
+    ids=["bold", "link", "line-break", "list"],
+)
+def test_table_in_html_format_keeps_formatted_cells(
+    doc_key: str, cell: str, expected: tuple[str, ...]
+) -> None:
+    add_table_in_html_format_to_docling_document(
+        document_key=doc_key,
+        html_table=f"<table><tr><th>Name</th></tr><tr><td>{cell}</td></tr></table>",
+    )
+
+    reply = export_docling_document_to_markdown(document_key=doc_key)
+
+    assert all(part in reply.markdown for part in expected)
+    if cell == "Asha<br>Rao":
+        assert "AshaRao" not in reply.markdown
+
+
+def test_table_in_html_format_can_be_saved_after_a_list(
+    doc_key: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(generation_mod, "get_cache_dir", lambda: tmp_path)
+    open_list_in_docling_document(document_key=doc_key)
+    _add_item(doc_key, "existing")
+    close_list_in_docling_document(document_key=doc_key)
+    add_table_in_html_format_to_docling_document(
+        document_key=doc_key,
+        html_table=(
+            "<table><tr><th>Name</th></tr><tr><td><b>Asha</b></td></tr></table>"
+        ),
+    )
+
+    markdown = export_docling_document_to_markdown(document_key=doc_key).markdown
+    assert "**Asha**" in markdown
+
+    saved = save_docling_document(document_key=doc_key)
+    loaded = DoclingDocument.load_from_json(filename=Path(saved.json_file))
+    assert "**Asha**" in loaded.export_to_markdown()
+
+
 def _add_item(doc_key: str, text: str) -> None:
     add_list_items_to_list_in_docling_document(
         document_key=doc_key, list_items=[ListItem(text, "-")]

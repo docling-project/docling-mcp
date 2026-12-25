@@ -19,6 +19,7 @@ from docling_core.types.doc.common.scalars import LevelNumber
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.group import GroupItem
 from docling_core.types.doc.items.node import NodeItem
+from docling_core.types.doc.items.table.table_data import RichTableCell
 from docling_core.types.doc.labels import (
     DocItemLabel,
     GroupLabel,
@@ -645,7 +646,21 @@ def add_table_in_html_format_to_docling_document(
         conv_result.status == ConversionStatus.SUCCESS
         and len(conv_result.document.tables) > 0
     ):
-        table = doc.add_table(data=conv_result.document.tables[0].data)
+        source_doc = conv_result.document
+        table = doc.add_table(data=source_doc.tables[0].data)
+
+        # Rich cells refer to groups in the temporary document by index. Copy
+        # each group under the new table and repoint the cell. Without this the
+        # refs point at unrelated items and export and save fail.
+        for cell in table.data.table_cells:
+            if isinstance(cell, RichTableCell):
+                previous_children = len(table.children)
+                doc.add_node_items(
+                    node_items=[cell.ref.resolve(source_doc)],
+                    doc=source_doc,
+                    parent=table,
+                )
+                cell.ref = table.children[previous_children]
 
         for caption_text in table_captions or []:
             caption = doc.add_text(label=DocItemLabel.CAPTION, text=caption_text)
