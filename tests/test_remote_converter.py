@@ -217,6 +217,57 @@ class TestRemoteDocumentConverter:
         assert options.ocr_preset == "tesseract"
         assert options.ocr_lang == ["en", "de"]
 
+    @pytest.mark.parametrize(
+        ("keep_images", "expected_export_mode"),
+        [(True, "embedded"), (False, "placeholder")],
+    )
+    @patch("docling_mcp.tools.converters.remote.DoclingServiceClient")
+    def test_keep_images_forwards_page_images_and_export_mode(
+        self,
+        mock_client_class: Any,
+        keep_images: bool,
+        expected_export_mode: str,
+    ) -> None:
+        """keep_images controls include_images, include_page_images, and image_export_mode."""
+        from docling_core.types.doc.base import ImageRefMode
+
+        import docling_mcp.tools.converters.remote as remote_mod
+        from docling_mcp.settings.service_client import ServiceClientSettings
+        from docling_mcp.shared import _LRUCaches
+
+        isolated_caches = _LRUCaches(max_size=10)
+        real_settings = ServiceClientSettings(
+            service_url="https://test.example.com",
+            keep_images=keep_images,
+        )
+
+        mock_client = Mock()
+        mock_client_class.return_value = mock_client
+        mock_document = Mock()
+        mock_document.add_text = Mock(return_value=Mock())
+        mock_result = Mock()
+        mock_result.document = mock_document
+        mock_result.status = Mock(is_error=False)
+        mock_client.convert.return_value = mock_result
+
+        cache_key = "test_key"
+        with (
+            patch("docling_mcp.tools.converters.remote.settings", real_settings),
+            patch(
+                "docling_mcp.tools.converters.remote.get_cache_key",
+                return_value=cache_key,
+            ),
+            patch.object(remote_mod, "put_document", isolated_caches.put),
+            patch.object(remote_mod, "local_document_cache", isolated_caches.documents),
+        ):
+            converter = RemoteDocumentConverter()
+            converter.convert_document("test.pdf")
+
+        options = mock_client.convert.call_args.kwargs["options"]
+        assert options.include_images is keep_images
+        assert options.include_page_images is keep_images
+        assert options.image_export_mode == ImageRefMode(expected_export_mode)
+
     @patch("docling_mcp.tools.converters.remote.DoclingServiceClient")
     @patch("docling_mcp.tools.converters.remote.settings")
     def test_is_available_healthy(
