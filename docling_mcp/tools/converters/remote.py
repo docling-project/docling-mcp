@@ -5,6 +5,7 @@ from pathlib import Path
 from docling.datamodel.base_models import OutputFormat
 from docling.datamodel.service.options import ConvertDocumentsOptions
 from docling.service_client import DoclingServiceClient
+from docling_core.types.doc.base import ImageRefMode
 from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.labels import DocItemLabel
 from docling_core.types.io import DocumentStream
@@ -78,6 +79,12 @@ class RemoteDocumentConverter:
             ocr_lang=settings.ocr_lang,
             do_table_structure=settings.do_table_structure,
             include_images=settings.keep_images,
+            include_page_images=settings.keep_images,
+            image_export_mode=(
+                ImageRefMode.EMBEDDED
+                if settings.keep_images
+                else ImageRefMode.PLACEHOLDER
+            ),
             images_scale=settings.images_scale,
             do_picture_description=settings.do_picture_description,
             picture_description_preset=settings.picture_description_preset,
