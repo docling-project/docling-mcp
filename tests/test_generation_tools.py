@@ -28,6 +28,7 @@ from docling_mcp.tools.generation import (
     SaveDocumentOutput,
     UpdateDocumentOutput,
     add_list_items_to_list_in_docling_document,
+    add_paragraph_to_docling_document,
     add_table_in_html_format_to_docling_document,
     close_list_in_docling_document,
     create_new_docling_document,
@@ -36,6 +37,7 @@ from docling_mcp.tools.generation import (
     open_list_in_docling_document,
     save_docling_document,
 )
+from docling_mcp.tools.manipulation import delete_document_items_at_anchors
 from tests.conftest import MCPClient
 
 logger = setup_logger()
@@ -140,6 +142,53 @@ def test_open_list_in_empty_list_raises(doc_key: str) -> None:
 
     with pytest.raises(ValueError, match="The open list has no items yet"):
         open_list_in_docling_document(document_key=doc_key)
+
+
+def test_add_items_rejects_deleted_open_list(doc_key: str) -> None:
+    open_list_in_docling_document(document_key=doc_key)
+    _add_item(doc_key, "one")
+    doc = local_document_cache[doc_key]
+
+    delete_document_items_at_anchors(
+        document_key=doc_key, document_anchors=[doc.groups[0].self_ref]
+    )
+
+    with pytest.raises(ValueError, match="No list is currently opened"):
+        _add_item(doc_key, "lost")
+    assert export_docling_document_to_markdown(document_key=doc_key).markdown == ""
+    assert [text.text for text in doc.texts] == ["prompt: test-document"]
+
+
+def test_delete_parent_of_open_inner_list_keeps_outer_list(doc_key: str) -> None:
+    open_list_in_docling_document(document_key=doc_key)
+    _add_item(doc_key, "outer a")
+    open_list_in_docling_document(document_key=doc_key)
+    _add_item(doc_key, "inner b")
+    doc = local_document_cache[doc_key]
+    outer_item = next(text for text in doc.texts if text.text == "outer a")
+
+    delete_document_items_at_anchors(
+        document_key=doc_key, document_anchors=[outer_item.self_ref]
+    )
+    _add_item(doc_key, "outer c")
+
+    assert len(doc.groups) == 1
+    assert doc.groups[0].self_ref == "#/groups/0"
+    assert export_docling_document_to_markdown(document_key=doc_key).markdown == (
+        "- outer c"
+    )
+
+
+def test_delete_written_paragraph_keeps_generation_working(doc_key: str) -> None:
+    add_paragraph_to_docling_document(document_key=doc_key, paragraph="first")
+    doc = local_document_cache[doc_key]
+
+    delete_document_items_at_anchors(
+        document_key=doc_key, document_anchors=[doc.texts[-1].self_ref]
+    )
+    add_paragraph_to_docling_document(document_key=doc_key, paragraph="second")
+
+    assert doc.texts[-1].text == "second"
 
 
 @pytest.fixture
