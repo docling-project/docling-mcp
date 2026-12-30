@@ -13,7 +13,7 @@ from docling_core.types.doc.items.node import DocItem
 from docling_core.types.doc.items.text import SectionHeaderItem, TextItem, TitleItem
 
 from docling_mcp.logger import setup_logger
-from docling_mcp.shared import local_document_cache, mcp
+from docling_mcp.shared import local_document_cache, local_stack_cache, mcp
 
 # Create a default project logger
 logger = setup_logger()
@@ -349,5 +349,17 @@ def delete_document_items_at_anchors(
         items.append(ref.resolve(doc=doc))
 
     doc.delete_items(node_items=items)
+
+    # Drop deleted list groups from the generation stack. A later add would
+    # otherwise attach items to a group that is no longer in the document.
+    # Deleted text items can stay: generation tools only test whether the top
+    # entry is a list group, and keeping one keeps the stack non-empty.
+    stack = local_stack_cache[document_key]
+    live_groups = {id(group) for group in doc.groups}
+    stack[:] = [
+        item
+        for item in stack
+        if not isinstance(item, GroupItem) or id(item) in live_groups
+    ]
 
     return UpdateDocumentOutput(document_key=document_key)
